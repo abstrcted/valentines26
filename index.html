@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chest</title>
+    <link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-top: 150px;
+            min-height: 100vh;
+            background: white;
+        }
+
+        .chest-wrapper {
+            padding: 80px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .book {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(0);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        }
+
+        .book.show {
+            transform: translateX(-50%) translateY(-450px);
+            opacity: 1;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .book.show:hover {
+            transform: translateX(-50%) translateY(-450px) scale(1.1);
+        }
+
+        .book img {
+            display: block;
+            max-width: 150px;
+            height: auto;
+        }
+
+        .content-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fdf8f3;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            overflow-y: auto;
+        }
+
+        .content-page.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .content-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 80px 40px;
+        }
+
+        .close-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 40px;
+            cursor: pointer;
+            background: white;
+            border: 2px solid #333;
+            color: #333;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+            /* Higher than overlay */
+            transition: transform 0.2s;
+        }
+
+        .close-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .close-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Legacy styles removed to prevent conflicts */
+
+
+        /* Minecraft Book Styles */
+        .book-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .book-overlay.active {
+            display: flex;
+        }
+
+        .minecraft-book-wrapper {
+            position: relative;
+            width: 1200px;
+            /* Increased from 900px */
+            height: 800px;
+            /* Increased from 600px */
+            perspective: 2500px;
+        }
+
+        .book-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        /* Page positioning */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .page.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* Front and Back common */
+        .page-front,
+        .page-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background-color: #fdf8f3;
+            border: 4px solid #8b4513;
+            box-sizing: border-box;
+            padding: 50px;
+            /* Increased padding */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            /* Texture */
+            background-image: linear-gradient(to right, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0) 5%, rgba(0, 0, 0, 0) 95%, rgba(0, 0, 0, 0.05) 100%);
+        }
+
+        .page-front {
+            border-left: 2px solid #6b350e;
+            /* Spine definition */
+        }
+
+        .page-back {
+            transform: rotateY(180deg);
+            background-color: #f6eadd;
+            border-right: 2px solid #6b350e;
+            /* Spine definition */
+        }
+
+        /* Content Styling */
+        .book-cover-title {
+            font-family: 'Minecraft', sans-serif;
+            font-size: 48px;
+            /* Larger */
+            text-align: center;
+            color: #8b4513;
+            border-bottom: 4px solid #8b4513;
+            padding-bottom: 20px;
+        }
+
+        .memory-text-left {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .memory-text-left h2 {
+            font-family: 'Minecraft', sans-serif;
+            color: #c94b4b;
+            font-size: 32px;
+            /* Larger */
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            text-align: center;
+            border-bottom: 2px dashed #c94b4b;
+            padding-bottom: 10px;
+        }
+
+        .memory-text-left p {
+            font-family: 'Minecraft', sans-serif;
+            color: #333;
+            font-size: 28px;
+            /* Larger */
+            line-height: 1.8;
+            text-align: left;
+        }
+
+        .memory-photo-right {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .photo-frame {
+            width: 90%;
+            height: 80%;
+            background: #000;
+            border: 6px solid #5c3a21;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .page-number {
+            position: absolute;
+            bottom: 30px;
+            font-family: 'Minecraft', sans-serif;
+            color: #8b4513;
+            font-size: 18px;
+            /* Larger */
+        }
+
+        .page-back .page-number {
+            left: 30px;
+        }
+
+        .page-front .page-number {
+            right: 30px;
+        }
+
+        /* Finale Styling */
+        .finale-question {
+            font-family: 'Minecraft', sans-serif;
+            color: #ff0000;
+            font-size: 42px;
+            /* Larger */
+            text-align: center;
+            line-height: 1.5;
+            text-shadow: 2px 2px 0px #ffcccc;
+            margin-bottom: 60px;
+        }
+
+        .finale-text {
+            font-family: 'Georgia', serif;
+            font-size: 24px;
+            /* Larger */
+            font-style: italic;
+            text-align: center;
+            color: #555;
+            margin-bottom: 50px;
+        }
+
+        .button-container-book {
+            display: flex;
+            gap: 50px;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            height: 120px;
+            width: 100%;
+        }
+
+        .success-message {
+            font-size: 32px;
+            color: #c94b4b;
+            font-family: 'Minecraft', sans-serif;
+            margin-top: 30px;
+            text-align: center;
+            display: none;
+            /* Hidden by default */
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .success-message.show {
+            display: block;
+            opacity: 1;
+        }
+
+        .valentine-btn {
+            padding: 20px 40px;
+            font-size: 24px;
+            font-family: 'Minecraft', sans-serif;
+            border: 4px solid #c94b4b;
+            border-radius: 0;
+            /* Minecraft style blocks */
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+        }
+
+        .yes-btn {
+            background: #c94b4b;
+            color: white;
+            /* Removed absolute pos */
+        }
+
+        .yes-btn:hover {
+            background: #a83939;
+            transform: scale(1.1);
+        }
+
+        .no-btn {
+            background: white;
+            color: #c94b4b;
+            /* Removed absolute pos */
+            transition: none;
+            /* For jumping */
+        }
+
+        /* Controls */
+        .book-controls {
+            position: absolute;
+            bottom: -60px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* Override previous responsive/existing styles if needed */
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/libgif@0.0.3/libgif.min.js"></script>
+</head>
+
+<body>
+    <div class="chest-wrapper" id="chestWrapper">
+        <img id="gifImg" src="assets/Chest.gif" rel="animated-src" style="display:none;">
+        <div class="book" id="book">
+            <img src="assets/book.png" alt="Book">
+        </div>
+    </div>
+
+    <!-- Book Overlay -->
+    <div class="book-overlay" id="bookOverlay">
+        <button class="close-btn" id="closeBtn">&times;</button>
+
+        <div class="minecraft-book-wrapper">
+            <div class="book-container" id="bookContainer">
+
+                <!-- Page 1: Cover & Mem 1 Text -->
+                <div class="page" style="z-index: 13;">
+                    <div class="page-front">
+                        <div class="book-cover-title">
+                            Our Story<br>
+                            <span style="font-size: 20px; color: #5c3a21;">A Memory Book</span>
+                        </div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Our Adventures</h2>
+                            <p>From the very beginning, every moment with you has been an adventure. Exploring new
+                                places and creating unforgettable memories together.</p>
+                        </div>
+                        <div class="page-number">1</div>
+                    </div>
+                </div>
+
+                <!-- Page 2: Mem 1 Img & Mem 2 Text -->
+                <div class="page" style="z-index: 12;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/adventure.png" alt="Adventure">
+                            </div>
+                        </div>
+                        <div class="page-number">2</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Sweet Moments</h2>
+                            <p>Every smile, every laugh, every tender moment we've shared has made my heart grow fonder
+                                of you.</p>
+                        </div>
+                        <div class="page-number">3</div>
+                    </div>
+                </div>
+
+                <!-- Page 3: Mem 2 Img & Mem 3 Text -->
+                <div class="page" style="z-index: 11;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/baby.png" alt="Baby">
+                            </div>
+                        </div>
+                        <div class="page-number">4</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Quiet Times</h2>
+                            <p>Sometimes the best adventures are just sitting together, talking about everything and
+                                nothing at all (Saying nothing but GUPP).</p>
+                        </div>
+                        <div class="page-number">5</div>
+                    </div>
+                </div>
+
+                <!-- Page 4: Mem 3 Img & Mem 4 Text -->
+                <div class="page" style="z-index: 10;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/bench.png" alt="Bench">
+                            </div>
+                        </div>
+                        <div class="page-number">6</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Crossing Bridges</h2>
+                            <p>Together we've crossed bridges, both literal and metaphorical, hand in hand through every
+                                journey.</p>
+                        </div>
+                        <div class="page-number">7</div>
+                    </div>
+                </div>
+
+                <!-- Page 5: Mem 4 Img & Mem 5 Text -->
+                <div class="page" style="z-index: 9;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/bridge.png" alt="Bridge">
+                            </div>
+                        </div>
+                        <div class="page-number">8</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Taking Flight</h2>
+                            <p>Our love has taken us to new heights, soaring through the skies and exploring the world
+                                together.</p>
+                        </div>
+                        <div class="page-number">9</div>
+                    </div>
+                </div>
+
+                <!-- Page 6: Mem 5 Img & Mem 6 Text -->
+                <div class="page" style="z-index: 8;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/flight.png" alt="Flight">
+                            </div>
+                        </div>
+                        <div class="page-number">10</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>More Adventures Above</h2>
+                            <p>Each flight, each journey, brings us closer and fills our story with amazing chapters.
+                            </p>
+                        </div>
+                        <div class="page-number">11</div>
+                    </div>
+                </div>
+
+                <!-- Page 7: Mem 6 Img & Mem 7 Text -->
+                <div class="page" style="z-index: 7;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/flight2.png" alt="Flight 2">
+                            </div>
+                        </div>
+                        <div class="page-number">12</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Endless Skies</h2>
+                            <p>The sky is never the limit when I'm with you. Together, we can go anywhere and do
+                                anything.</p>
+                        </div>
+                        <div class="page-number">13</div>
+                    </div>
+                </div>
+
+                <!-- Page 8: Mem 7 Img & Mem 8 Text -->
+                <div class="page" style="z-index: 6;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/flight3.png" alt="Flight 3">
+                            </div>
+                        </div>
+                        <div class="page-number">14</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Going the Distance</h2>
+                            <p>No distance is too far, no journey too long when it means being with you. (Malayo took me
+                                hours to rescue!!)</p>
+                        </div>
+                        <div class="page-number">15</div>
+                    </div>
+                </div>
+
+                <!-- Page 9: Mem 8 Img & Mem 9 Text -->
+                <div class="page" style="z-index: 5;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/malayo.png" alt="Malayo">
+                            </div>
+                        </div>
+                        <div class="page-number">16</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>By the Sea</h2>
+                            <p>Like the waves that endlessly kiss the shore, my love for you is constant and
+                                never-ending, like you and swimming in da sea.</p>
+                        </div>
+                        <div class="page-number">17</div>
+                    </div>
+                </div>
+
+                <!-- Page 10: Mem 9 Img & Mem 10 Text -->
+                <div class="page" style="z-index: 4;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/sea.png" alt="Sea">
+                            </div>
+                        </div>
+                        <div class="page-number">18</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>Special Places</h2>
+                            <p>Every place we've been, every memory we've made, has been special because I was with you.
+                            </p>
+                        </div>
+                        <div class="page-number">19</div>
+                    </div>
+                </div>
+
+                <!-- Page 11: Mem 10 Img & Finale Text -->
+                <div class="page" style="z-index: 3;">
+                    <div class="page-front">
+                        <div class="memory-photo-right">
+                            <div class="photo-frame">
+                                <img src="assets/pics/UW.png" alt="UW">
+                            </div>
+                        </div>
+                        <div class="page-number">20</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="memory-text-left">
+                            <h2>The Question</h2>
+                            <p class="finale-text">
+                                All these moments, all these adventures, all these memories...<br><br>
+                                They all lead to this moment, this question, this hope.<br><br>
+                                You make every day brighter, every moment sweeter.
+                            </p>
+                        </div>
+                        <div class="page-number">21</div>
+                    </div>
+                </div>
+
+                <!-- Page 12: Finale Question & End -->
+                <div class="page" style="z-index: 2;">
+                    <div class="page-front">
+                        <div class="memory-text-left" style="align-items: center;">
+                            <h1 class="finale-question">Will You Be My Valentine?</h1>
+
+                            <div class="button-container-book" id="buttonContainer">
+                                <button class="valentine-btn yes-btn" id="yesBtn">Yes!</button>
+                                <button class="valentine-btn no-btn" id="noBtn">No</button>
+                            </div>
+
+                            <div class="success-message" id="successMessage">I love you!</div>
+                        </div>
+                        <div class="page-number">22</div>
+                    </div>
+                    <div class="page-back">
+                        <div class="book-cover-title" style="border:none;">
+                            The End<br>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let sup;
+        let currentFrame = 0;
+        let totalFrames = 0;
+        let isPlaying = false;
+        let playDirection = 1;
+        let isHovered = false;
+
+        let currentPageIndex = 0;
+
+        window.addEventListener('load', function () {
+            const img = document.getElementById('gifImg');
+            const wrapper = document.getElementById('chestWrapper');
+            const book = document.getElementById('book');
+            const bookOverlay = document.getElementById('bookOverlay');
+
+            const pages = document.querySelectorAll('.page');
+            const totalPages = pages.length;
+
+            sup = new SuperGif({
+                gif: img,
+                auto_play: false,
+                show_progress_bar: false
+            });
+
+            sup.load(function () {
+                totalFrames = sup.get_length();
+                console.log('GIF loaded with', totalFrames, 'frames');
+
+                currentFrame = 0;
+                sup.move_to(0);
+
+                const canvas = sup.get_canvas();
+                canvas.style.display = 'block';
+                wrapper.insertBefore(canvas, wrapper.firstChild);
+
+                wrapper.addEventListener('mouseenter', function () {
+                    if (!isHovered) {
+                        isHovered = true;
+                        playForward();
+                        setTimeout(function () {
+                            book.classList.add('show');
+                        }, 200);
+                    }
+                });
+
+                wrapper.addEventListener('mouseleave', function () {
+                    if (isHovered) {
+                        isHovered = false;
+                        playBackward();
+                    }
+                });
+
+                book.addEventListener('click', function () {
+                    bookOverlay.classList.add('active');
+                    resetBook();
+                });
+
+                document.getElementById('closeBtn').addEventListener('click', function () {
+                    bookOverlay.classList.remove('active');
+                });
+
+                // Page Flip Logic
+                pages.forEach((page, index) => {
+                    page.addEventListener('click', function (e) {
+                        e.stopPropagation();
+
+                        if (this.classList.contains('flipped')) {
+                            // Flip backward (Left to Right)
+                            flipPageBackward(index);
+                        } else {
+                            // Flip forward (Right to Left)
+                            flipPageForward(index);
+                        }
+                    });
+                });
+
+                function flipPageForward(index) {
+                    const page = pages[index];
+                    page.classList.add('flipped');
+                    // Bring to top of left stack
+                    page.style.zIndex = index + 1;
+                }
+
+                function flipPageBackward(index) {
+                    const page = pages[index];
+                    page.classList.remove('flipped');
+                    // Bring to top of right stack
+                    page.style.zIndex = totalPages - index;
+                }
+
+                function resetBook() {
+                    pages.forEach((page, index) => {
+                        page.classList.remove('flipped');
+                        page.style.zIndex = totalPages - index;
+                    });
+                }
+
+                // Valentine button interactions
+                const noBtn = document.getElementById('noBtn');
+                const yesBtn = document.getElementById('yesBtn');
+                const buttonContainer = document.getElementById('buttonContainer');
+                const successMessage = document.getElementById('successMessage');
+
+                buttonContainer.addEventListener('mousemove', function (e) {
+                    // Get button center relative to viewport
+                    const rect = noBtn.getBoundingClientRect();
+                    const btnX = rect.left + rect.width / 2;
+                    const btnY = rect.top + rect.height / 2;
+
+                    const dist = Math.sqrt(Math.pow(e.clientX - btnX, 2) + Math.pow(e.clientY - btnY, 2));
+
+                    if (dist < 100) {
+                        const conRect = buttonContainer.getBoundingClientRect();
+                        const maxX = conRect.width - rect.width;
+                        const maxY = conRect.height - rect.height;
+
+                        noBtn.style.position = 'absolute';
+                        noBtn.style.left = Math.random() * maxX + 'px';
+                        noBtn.style.top = Math.random() * maxY + 'px';
+                    }
+                });
+
+                yesBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    buttonContainer.style.display = 'none';
+                    successMessage.classList.add('show');
+                });
+            });
+        });
+
+        function playForward(callback) {
+            if (isPlaying) return;
+            isPlaying = true;
+            playDirection = 1;
+            animate(callback);
+        }
+
+        function playBackward() {
+            if (isPlaying) return;
+            isPlaying = true;
+            playDirection = -1;
+            animate();
+        }
+
+        function animate(callback) {
+            if (!isPlaying) return;
+
+            currentFrame += playDirection;
+
+            if (playDirection === 1 && currentFrame >= totalFrames - 1) {
+                currentFrame = totalFrames - 1;
+                isPlaying = false;
+                sup.move_to(currentFrame);
+                if (callback) callback();
+                return;
+            } else if (playDirection === -1 && currentFrame <= 0) {
+                currentFrame = 0;
+                isPlaying = false;
+                sup.move_to(currentFrame);
+                return;
+            }
+
+            sup.move_to(currentFrame);
+
+            if (isPlaying) {
+                setTimeout(function () {
+                    animate(callback);
+                }, 50);
+            }
+        }
+    </script>
+</body>
+
+</html>
